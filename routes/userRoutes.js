@@ -1,53 +1,33 @@
 const express = require('express');
-const userController = require('../controllers/userController');
-const authController = require('../controllers/authController');
-
 const router = express.Router();
+const authController = require('../controllers/authController');
+const userController = require('../controllers/userController');
+const upload = require('../utils/multer');
 
+// Authentication routes
 router.post('/signup', authController.signup);
 router.post('/login', authController.login);
-router.post('/logout', authController.logOut);
-router
-  .route('/forgotPassword')
-  .get(authController.findUser)
-  .post(authController.forgotPassword);
+router.get('/logout', authController.logout);
+router.post('/forgotPassword', authController.forgotPassword);
+router.patch('/resetPassword/:token', authController.resetPassword);
 
-router
-  .route('/resetPassword')
-  .post(authController.validateResetCode)
-  .patch(authController.resetPassword);
-
-// PROTECT ALL ROUTES AFTER THIS MIDDLEWARE
+// Protected routes
 router.use(authController.protect);
 
-router.put('/ping', authController.ping);
-router.post('/emailVerification', authController.activateAccount);
-router.post('/resendEmailVerifivation', authController.resendEmailVerification);
+// User profile routes
+router.get('/me', userController.getMe, userController.getUser);
+router.patch('/updateMe', upload.single('photo'), userController.updateMe);
+router.patch('/updateMyPassword', authController.updatePassword);
 
-router.get('/getProfile/:username', userController.getProfile);
-router.get('/getProfile/:username/photos', userController.getPhotos);
-router.get('/getProfile/:username/posts', userController.getUserPosts);
-router.put('/update/profile/details', userController.updateDetails);
-router.post(
-  '/update/profile/photo',
-  userController.uploadUserPhoto,
-  userController.resizeUserPhoto,
-  userController.updatePhoto
-);
-router.post(
-  '/update/profile/cover',
-  userController.uploadUserPhoto,
-  userController.resizeUserCover,
-  userController.updateCover
-);
+// Admin routes
+router.use(authController.restrictTo('admin'));
+router.route('/')
+  .get(userController.getAllUsers)
+  .post(userController.createUser);
 
-router.get('/notifications', userController.getNotification);
-router.put('/notifications/:nid/seen', userController.seenNotification);
-
-router.get('/search', userController.getSearchHistory);
-router.post('/search', userController.searchUsers);
-router.post('/search/add', userController.addToSearchHistory);
-router.post('/search/remove', userController.removeFromSearch);
-router.post('/fcm', userController.addFCM);
+router.route('/:id')
+  .get(userController.getUser)
+  .patch(userController.updateUser)
+  .delete(userController.deleteUser);
 
 module.exports = router;
